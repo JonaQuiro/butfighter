@@ -59,6 +59,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @keyframes blink{to{opacity:.25}}
 #menu>div{height:100%;max-width:640px;margin:auto;padding:16px;display:grid;align-content:center;gap:clamp(18px,5cqh,44px)}
 #menu .logo{font-size:clamp(48px,min(13cqw,20cqh),120px)}
+#ver{position:absolute;left:14px;top:12px;font-size:14px;color:var(--soft)}
 #menu nav{display:grid;gap:10px;width:min(100%,380px);margin:auto}
 #menu nav button{font-size:clamp(20px,3cqh,26px);min-height:50px;border:3px solid #1a0c10}
 #menu nav button:not(.y):hover{background:#23504d}
@@ -67,7 +68,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <section id="intro" class="scr"><div id="iname" class="f"></div><button class="skip">Saltar</button></section>
 <section id="title" class="scr"><h1 class="logo">ButFighter</h1><button id="tap"><span>Tocá para empezar</span></button></section>
 <section id="menu" class="scr"><div><p class="logo f" aria-hidden="true">ButFighter</p>
-<nav><button class="y" data-g="quick">Pelea rápida</button><button data-g="torre">Torre</button><button data-g="torneo">Torneo</button><button data-g="dos">De a dos</button><button data-open="opts">Opciones</button><button data-open="secrets">Secretos</button><button data-open="help">Cómo se juega</button></nav></div><button id="fsb" class="skip" hidden>Pantalla completa</button></section>
+<nav><button class="y" data-g="quick">Pelea rápida</button><button data-g="torre">Torre</button><button data-g="torneo">Torneo</button><button data-g="dos">De a dos</button><button data-open="opts">Opciones</button><button data-open="secrets">Secretos</button><button data-open="help">Cómo se juega</button></nav></div><button id="fsb" class="skip" hidden>Pantalla completa</button><span id="ver">Versión 29</span></section>
 
 <style>
 #select{pointer-events:none}#select>div{pointer-events:auto;position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(60cqw,960px);display:grid;gap:8px}
@@ -1189,9 +1190,9 @@ function thumbs(){const t=T;T=50;document.querySelectorAll('#roster button').for
 // tocar un luchador ya lo confirma; con el último, la pelea arranca sola (y hay un momento para arrepentirse)
 let lastPick=0;
 function choose(i){const now=performance.now();if(now-lastPick<260)return;lastPick=now;audio();const q=S.side;S.sel[q]=i;S.last=q;q?sfx.big():sfx.hit();if(solo()||q===1){S.step=2;S.rt=tap()?26:54;full()}else{S.side=1;S.step=1;S.seen=tap()?1:0;S.prev=-1}S.pick=[...S.sel];paint()}
-// con el dedo: el primer toque muestra al luchador y el botón (o tocarlo de nuevo) lo confirma. Con mouse o teclado se ve antes, así que un clic alcanza
-const tap=()=>!kb&&document.body.dataset.pt==='touch';
-function touchPick(i){if(!tap())return choose(i);if(S.step===2)return;const now=performance.now();if(now-lastPick<260)return;if(S.prev===i)return choose(i);lastPick=now;S.prev=i;audio();blip();peek(i);rings()}
+// con el dedo: tocar solo muestra al luchador; lo confirma únicamente el botón. Con mouse o teclado se ve antes, así que un clic alcanza
+const tap=()=>document.body.dataset.pt==='touch';
+function touchPick(i){if(!tap())return choose(i);if(S.step===2)return;audio();if(S.prev!==i)blip();S.prev=i;peek(i);rings()}
 function rings(){const t=solo(),a=S.step?S.sel[0]:S.pick[0],b=t?-1:S.step===2?S.sel[1]:S.step===1&&S.seen?S.pick[1]:-1,cur=S.step===2?-1:S.side?b:a;
  document.querySelectorAll('#roster button').forEach((e,i)=>{e.classList.toggle('a',a===i);e.classList.toggle('b',b===i);e.classList.toggle('pv',cur===i)});
  const n=ROSTER[S.pick[S.side]].name;$('ok').textContent=S.step===2?'¡Vamos!':S.game==='torre'?'Subir con '+n:S.game==='torneo'?'Jugar con '+n:S.side&&S.players===1?'Pelear contra '+n:'Elegir a '+n;$('ok').style.background=$('sh').style.background=S.side&&!t?'var(--p2)':'var(--p1)'}
@@ -1232,7 +1233,7 @@ function nav(dir){const r=openDlg()||$(S.mode);if(!r)return;const L=[...r.queryS
 const dosb=document.querySelector('[data-g=dos]');dosb.hidden=TOUCH;addEventListener('gamepadconnected',()=>dosb.hidden=false);
 function clearEdges(){for(const e of edge)e.p=e.k=e.s=0}
 function read(i){const K=held[i],P=pad[i],e=edge[i],h={};for(const k of'lrudb')h[k]=K[k]||P[k];if(S.players===1){const g=held[1],q=edge[1],o={};for(const k of'lrud')o[k]=h[k]||g[k];o.d=o.d||h.b;for(const k of'pks')o[k]=e[k]||q[k];return o}return{l:h.l,r:h.r,u:h.u,d:h.d||h.b,p:e.p,k:e.k,s:e.s}}
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;kb=true;const c=e.code;
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;kb=true;document.body.dataset.pt='mouse';const c=e.code;
  if(S.mode==='vs'&&!e.repeat){e.preventDefault();return skipVs()}
  if(S.mode==='intro'&&!e.repeat){e.preventDefault();audio();return title()}
  if((c==='KeyP'||c==='Escape')&&!e.repeat){const d=['stg','opts','help','secrets'].map($).find(x=>!x.hidden);if(d){d.hidden=true;return focusIn()}if(S.mode==='fight')return pause(!S.paused);if(S.mode==='select'&&c==='Escape')return stepBack();if(S.mode==='tower'&&c==='Escape'){S.tt=0;return menu()}}
@@ -1281,6 +1282,12 @@ const hot=window.claude?.hot;hot?.snapshot?.(()=>({sel:S.sel}));
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
 if(location.protocol==='file:')window.__t={S,get A(){return A},go,tick,core,ROSTER,held,edge,title,select,launch,newRound,mode,render,X,drawFighter,copy,POSES,scene,STAGES,setStage,opt,startFat,found,secret,FAT,POW2,tower,buildTower,BOSS};
 }
+</script>
+<script>
+{let busy=0,last=0;const v=t=>+(/Versión (\d+)<\/span>/.exec(t)||[])[1]||0;
+// mira si hay una versión más nueva al abrir y cada vez que se vuelve al juego; nunca corta una pelea
+const mira=async()=>{const m=document.body.dataset.m;if(busy||Date.now()-last<20000||!/load|intro|title|menu/.test(m))return;busy=1;last=Date.now();try{const now=v(document.getElementById('ver').outerHTML),n=v(await(await fetch('index.html?t='+Date.now(),{cache:'no-store'})).text());if(n>now&&!location.search.includes('v='+n)&&/load|intro|title|menu/.test(document.body.dataset.m))location.replace('./?v='+n)}catch(e){}busy=0};
+mira();document.addEventListener('visibilitychange',()=>document.hidden||mira());addEventListener('pageshow',e=>e.persisted&&mira());setInterval(()=>document.hidden||mira(),60000)}
 </script>
 </body>
 </html>
